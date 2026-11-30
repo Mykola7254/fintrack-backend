@@ -9,14 +9,19 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import * as bcrypt from 'bcrypt';
 import { ChangePasswordDto } from './dto/change-password.dto.js';
+import { UpdateSettingsDto } from './dto/update-settings.dto.js';
 import { UpdateUserDto } from './dto/update-user.dto.js';
+import { UserSettings } from './entities/user-settings.entity.js';
 import { User } from './entities/user.entity.js';
+import { definedOnly } from '../common/object.utils.js';
 
 @Injectable()
 export class UsersService {
     constructor(
         @InjectRepository(User)
         private readonly usersRepository: Repository<User>,
+        @InjectRepository(UserSettings)
+        private readonly settingsRepository: Repository<UserSettings>,
     ) {}
 
     async findOne(id: number) {
@@ -89,6 +94,34 @@ export class UsersService {
         );
 
         await this.usersRepository.save(user);
+    }
+
+    // Якщо налаштувань ще немає — повертаємо значення за замовчуванням
+    async getSettings(id: number): Promise<UserSettings> {
+        const settings = await this.settingsRepository.findOne({
+            where: { user_id: id },
+        });
+
+        return (
+            settings ??
+            this.settingsRepository.create({
+                user_id: id,
+                theme: 'system',
+                push_notifications: true,
+                biometric_enabled: false,
+            })
+        );
+    }
+
+    async updateSettings(
+        id: number,
+        updateSettingsDto: UpdateSettingsDto,
+    ): Promise<UserSettings> {
+        const settings = await this.getSettings(id);
+
+        Object.assign(settings, definedOnly(updateSettingsDto));
+
+        return this.settingsRepository.save(settings);
     }
 
     async remove(id: number): Promise<void> {
