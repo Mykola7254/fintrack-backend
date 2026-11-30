@@ -19,6 +19,7 @@ import { PasswordResetCode } from './entities/password-reset-code.entity.js';
 import { GoogleTokenVerifier } from './google-token.verifier.js';
 import { TokenService } from './token.service.js';
 import { MailService } from '../mail/mail.service.js';
+import { normalizePhone } from '../common/phone.utils.js';
 
 const RESET_CODE_TTL_MINUTES = 15;
 const RESET_CODE_MAX_ATTEMPTS = 5;
@@ -69,15 +70,22 @@ export class AuthService {
         };
     }
     async login(loginDto: LoginDto) {
-        const { email, password } = loginDto;
+        const { email, phone, password } = loginDto;
 
-        // Шукаємо користувача за email
+        if ((email === undefined) === (phone === undefined)) {
+            throw new BadRequestException('Provide either email or phone');
+        }
+
+        // Шукаємо користувача за email або телефоном
         const user = await this.userRepository.findOne({
-            where: { email },
+            where:
+                email !== undefined
+                    ? { email }
+                    : { phone: normalizePhone(phone as string) },
         });
 
         if (!user) {
-            throw new UnauthorizedException('Invalid email or password');
+            throw new UnauthorizedException('Invalid login or password');
         }
 
         // Перевіряємо пароль
@@ -87,7 +95,7 @@ export class AuthService {
         );
 
         if (!isPasswordValid) {
-            throw new UnauthorizedException('Invalid email or password');
+            throw new UnauthorizedException('Invalid login or password');
         }
 
         return this.tokenService.issue(user);

@@ -16,7 +16,7 @@ export class User {
     @Column({ length: 100, unique: true })
     email: string;
 
-    @Column({ type: 'varchar', length: 20, nullable: true })
+    @Column({ type: 'varchar', length: 20, nullable: true, unique: true })
     phone: string | null;
 
     @Column({ length: 10, default: 'UAH' })

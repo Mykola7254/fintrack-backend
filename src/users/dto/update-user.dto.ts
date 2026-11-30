@@ -5,6 +5,7 @@ import {
     Matches,
     MaxLength,
 } from 'class-validator';
+import { PHONE_PATTERN } from '../../common/phone.utils.js';
 
 export class UpdateUserDto {
     @IsOptional()
@@ -18,8 +19,8 @@ export class UpdateUserDto {
     email?: string;
 
     @IsOptional()
-    @Matches(/^\+?[0-9 ()-]{7,20}$/, { message: 'phone must be a valid phone number' })
-    phone?: string;
+    @Matches(PHONE_PATTERN, { message: 'phone must be a valid phone number' })
+    phone?: string | null;
 
     @IsOptional()
     @Matches(/^[A-Z]{3}$/, { message: 'default_currency must be a 3-letter code, e.g. UAH' })
