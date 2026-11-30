@@ -6,6 +6,12 @@ import {
 import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, Repository } from 'typeorm';
 import { CategoriesService } from '../categories/categories.service.js';
+import {
+    formatDate,
+    fromCents,
+    parseDate,
+    toCents,
+} from '../common/date.utils.js';
 import { Transaction } from '../transactions/entities/transaction.entity.js';
 import {
     BudgetCategoryLimitDto,
@@ -57,7 +63,7 @@ export class BudgetsService {
     }
 
     async findCurrent(userId: number) {
-        const today = this.formatDate(new Date());
+        const today = formatDate(new Date());
 
         const [budget] = await this.findBudgets(userId, today);
 
@@ -180,10 +186,10 @@ export class BudgetsService {
             .where('transaction.user_id = :userId', { userId })
             .andWhere("transaction.type = 'expense'")
             .andWhere('transaction.transaction_date >= :from', {
-                from: this.parseDate(budget.start_date),
+                from: parseDate(budget.start_date),
             })
             .andWhere('transaction.transaction_date < :to', {
-                to: this.parseDate(budget.end_date, 1),
+                to: parseDate(budget.end_date, 1),
             })
             .groupBy('transaction.category_id')
             .getRawMany<{ category_id: number | null; spent: string }>();
@@ -192,7 +198,7 @@ export class BudgetsService {
         let totalSpent = 0;
 
         for (const row of rows) {
-            const cents = this.toCents(row.spent);
+            const cents = toCents(row.spent);
 
             totalSpent += cents;
 
@@ -207,12 +213,12 @@ export class BudgetsService {
             start_date: budget.start_date,
             end_date: budget.end_date,
             days_left: this.daysLeft(budget.end_date),
-            ...this.progress(this.toCents(budget.total_limit), totalSpent),
+            ...this.progress(toCents(budget.total_limit), totalSpent),
             categories: budget.categories.map((item) => ({
                 id: item.id,
                 category: item.category,
                 ...this.progress(
-                    this.toCents(item.limit_amount),
+                    toCents(item.limit_amount),
                     spentByCategory.get(item.category_id) ?? 0,
                 ),
             })),
@@ -221,13 +227,13 @@ export class BudgetsService {
 
     private progress(limitCents: number, spentCents: number) {
         return {
-            limit_amount: this.fromCents(limitCents),
-            spent: this.fromCents(spentCents),
-            remaining: this.fromCents(Math.max(limitCents - spentCents, 0)),
+            limit_amount: fromCents(limitCents),
+            spent: fromCents(spentCents),
+            remaining: fromCents(Math.max(limitCents - spentCents, 0)),
             used_percent:
                 limitCents > 0 ? Math.round((spentCents / limitCents) * 100) : 0,
             is_exceeded: spentCents > limitCents,
-            exceeded_by: this.fromCents(Math.max(spentCents - limitCents, 0)),
+            exceeded_by: fromCents(Math.max(spentCents - limitCents, 0)),
         };
     }
 
@@ -265,30 +271,9 @@ export class BudgetsService {
     }
 
     private daysLeft(endDate: string): number {
-        const today = this.parseDate(this.formatDate(new Date()));
-        const end = this.parseDate(endDate);
+        const today = parseDate(formatDate(new Date()));
+        const end = parseDate(endDate);
 
         return Math.max(Math.round((end.getTime() - today.getTime()) / DAY_MS), 0);
-    }
-
-    private parseDate(value: string, dayOffset = 0): Date {
-        const [year, month, day] = value.split('-').map(Number);
-
-        return new Date(year, month - 1, day + dayOffset);
-    }
-
-    private formatDate(date: Date): string {
-        const month = String(date.getMonth() + 1).padStart(2, '0');
-        const day = String(date.getDate()).padStart(2, '0');
-
-        return `${date.getFullYear()}-${month}-${day}`;
-    }
-
-    private toCents(value: string | number): number {
-        return Math.round(Number(value) * 100);
-    }
-
-    private fromCents(cents: number): string {
-        return (cents / 100).toFixed(2);
     }
 }
