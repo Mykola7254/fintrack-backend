@@ -3,6 +3,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { AccountsService } from '../accounts/accounts.service.js';
 import { Account } from '../accounts/entities/account.entity.js';
+import { formatDate } from '../common/date.utils.js';
 import { Transaction } from '../transactions/entities/transaction.entity.js';
 import { TransactionsService } from '../transactions/transactions.service.js';
 import { User } from '../users/entities/user.entity.js';
@@ -77,8 +78,8 @@ export class DashboardService {
             },
             total_balance: Number(totals?.total_balance ?? 0).toFixed(2),
             month: {
-                start: this.formatDate(monthStart),
-                end: this.formatDate(
+                start: formatDate(monthStart),
+                end: formatDate(
                     new Date(nextMonthStart.getTime() - 24 * 60 * 60 * 1000),
                 ),
                 income: Number(month?.income ?? 0).toFixed(2),
@@ -88,12 +89,5 @@ export class DashboardService {
             accounts,
             recent_transactions: recent.data,
         };
-    }
-
-    private formatDate(date: Date): string {
-        const month = String(date.getMonth() + 1).padStart(2, '0');
-        const day = String(date.getDate()).padStart(2, '0');
-
-        return `${date.getFullYear()}-${month}-${day}`;
     }
 }

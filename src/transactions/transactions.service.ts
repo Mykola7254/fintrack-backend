@@ -11,6 +11,7 @@ import { UpdateTransactionDto } from './dto/update-transaction.dto.js';
 import { Transaction } from './entities/transaction.entity.js';
 import { Account } from '../accounts/entities/account.entity.js';
 import { Category } from '../categories/entities/category.entity.js';
+import { parseDate } from '../common/date.utils.js';
 import { NotificationsService } from '../notifications/notifications.service.js';
 
 export interface PaginatedTransactions {
@@ -100,13 +101,13 @@ export class TransactionsService {
 
         if (query.from) {
             qb.andWhere('transaction.transaction_date >= :from', {
-                from: this.parseDate(query.from),
+                from: parseDate(query.from),
             });
         }
 
         if (query.to) {
             qb.andWhere('transaction.transaction_date < :to', {
-                to: this.parseDate(query.to, 1),
+                to: parseDate(query.to, 1),
             });
         }
 
@@ -228,21 +229,6 @@ export class TransactionsService {
             .leftJoin('transaction.account', 'account')
             .addSelect(['account.id', 'account.name', 'account.type'])
             .where('transaction.user_id = :userId', { userId });
-    }
-
-    // Дата без часу ("2026-09-30") — це локальна північ; для `to` включає весь день
-    private parseDate(value: string, dayOffset = 0): Date {
-        const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
-
-        if (!match) {
-            return new Date(value);
-        }
-
-        return new Date(
-            Number(match[1]),
-            Number(match[2]) - 1,
-            Number(match[3]) + dayOffset,
-        );
     }
 
     private async findOwned(

@@ -1,8 +1,16 @@
-// Дата "YYYY-MM-DD" → локальна північ (з можливим зсувом у днях)
+// "YYYY-MM-DD" → локальна північ (з можливим зсувом у днях); дата з часом — як є
 export function parseDate(value: string, dayOffset = 0): Date {
-    const [year, month, day] = value.split('-').map(Number);
+    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
 
-    return new Date(year, month - 1, day + dayOffset);
+    if (!match) {
+        return new Date(value);
+    }
+
+    return new Date(
+        Number(match[1]),
+        Number(match[2]) - 1,
+        Number(match[3]) + dayOffset,
+    );
 }
 
 export function formatDate(date: Date): string {
