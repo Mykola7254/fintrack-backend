@@ -15,6 +15,7 @@ import { UpdateUserDto } from './dto/update-user.dto.js';
 import { UserSettings } from './entities/user-settings.entity.js';
 import { User } from './entities/user.entity.js';
 import { definedOnly } from '../common/object.utils.js';
+import { normalizePhone } from '../common/phone.utils.js';
 
 @Injectable()
 export class UsersService {
@@ -57,7 +58,24 @@ export class UsersService {
         }
 
         if (updateUserDto.phone !== undefined) {
-            user.phone = updateUserDto.phone;
+            const phone =
+                updateUserDto.phone === null
+                    ? null
+                    : normalizePhone(updateUserDto.phone);
+
+            if (phone !== null && phone !== user.phone) {
+                const phoneTaken = await this.usersRepository.exists({
+                    where: { phone },
+                });
+
+                if (phoneTaken) {
+                    throw new ConflictException(
+                        'User with this phone already exists',
+                    );
+                }
+            }
+
+            user.phone = phone;
         }
 
         if (updateUserDto.default_currency !== undefined) {
