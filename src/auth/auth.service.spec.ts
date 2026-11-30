@@ -11,17 +11,39 @@ describe('AuthService', () => {
   let service: AuthService;
   let usersRepository: {
     findOne: ReturnType<typeof vi.fn>;
+    findOneByOrFail: ReturnType<typeof vi.fn>;
     create: ReturnType<typeof vi.fn>;
     save: ReturnType<typeof vi.fn>;
+    createQueryBuilder: ReturnType<typeof vi.fn>;
+  };
+  let linkUpdate: {
+    update: ReturnType<typeof vi.fn>;
+    set: ReturnType<typeof vi.fn>;
+    where: ReturnType<typeof vi.fn>;
+    andWhere: ReturnType<typeof vi.fn>;
+    execute: ReturnType<typeof vi.fn>;
   };
   let tokenService: { issue: ReturnType<typeof vi.fn> };
   let googleVerifier: { verify: ReturnType<typeof vi.fn> };
 
   beforeEach(async () => {
+    linkUpdate = {
+      update: vi.fn(() => linkUpdate),
+      set: vi.fn(() => linkUpdate),
+      where: vi.fn(() => linkUpdate),
+      andWhere: vi.fn(() => linkUpdate),
+      execute: vi.fn(async () => ({ affected: 1 })),
+    };
     usersRepository = {
       findOne: vi.fn(),
+      findOneByOrFail: vi.fn(async ({ id }: { id: number }) => ({
+        id,
+        email: 'iryna@gmail.com',
+        google_sub: 'google-123',
+      })),
       create: vi.fn((data: object) => data),
       save: vi.fn(async (data: object) => ({ id: 10, ...data })),
+      createQueryBuilder: vi.fn(() => linkUpdate),
     };
     tokenService = { issue: vi.fn(async () => ({ access_token: 'token' })) };
     googleVerifier = {
@@ -79,27 +101,35 @@ describe('AuthService', () => {
   });
 
   it('links Google to an existing email account and revokes its password and sessions', async () => {
-    const existing = {
-      id: 1,
-      email: 'iryna@gmail.com',
-      google_sub: null,
-      password_hash: 'old-hash',
-      token_version: 3,
-    };
     usersRepository.findOne
       .mockResolvedValueOnce(null)
-      .mockResolvedValueOnce(existing);
+      .mockResolvedValueOnce({ id: 1, email: 'iryna@gmail.com', google_sub: null });
 
     await service.googleLogin({ id_token: 'x' });
 
-    expect(usersRepository.save).toHaveBeenCalledWith(
+    expect(linkUpdate.set).toHaveBeenCalledWith(
       expect.objectContaining({
-        id: 1,
         google_sub: 'google-123',
-        token_version: 4,
+        password_hash: expect.any(String),
+        token_version: expect.any(Function),
       }),
     );
-    expect(existing.password_hash).not.toBe('old-hash');
+    expect(linkUpdate.andWhere).toHaveBeenCalledWith('google_sub IS NULL');
+    expect(tokenService.issue).toHaveBeenCalledWith(
+      expect.objectContaining({ id: 1, google_sub: 'google-123' }),
+    );
+  });
+
+  it('refuses to relink an email that belongs to another Google account', async () => {
+    usersRepository.findOne
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce({ id: 1, email: 'iryna@gmail.com', google_sub: 'other' });
+    linkUpdate.execute.mockResolvedValueOnce({ affected: 0 });
+
+    await expect(service.googleLogin({ id_token: 'x' })).rejects.toThrow(
+      'already linked to another Google account',
+    );
+    expect(tokenService.issue).not.toHaveBeenCalled();
   });
 
   it('creates a new user on first Google sign-in', async () => {

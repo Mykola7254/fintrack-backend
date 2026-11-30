@@ -254,12 +254,27 @@ export class AuthService {
         // Email при реєстрації не підтверджується, тому при першій прив'язці Google
         // скидаємо пароль і всі сесії: акаунт, заздалегідь створений кимось іншим, втрачає доступ
         if (existing) {
-            existing.google_sub = profile.sub;
-            existing.password_hash = await this.randomPasswordHash();
-            existing.token_version += 1;
+            // Прив'язуємо тільки акаунт без Google; умова в UPDATE захищає від гонки
+            const linked = await this.userRepository
+                .createQueryBuilder()
+                .update(User)
+                .set({
+                    google_sub: profile.sub,
+                    password_hash: await this.randomPasswordHash(),
+                    token_version: () => 'token_version + 1',
+                })
+                .where('id = :id', { id: existing.id })
+                .andWhere('google_sub IS NULL')
+                .execute();
+
+            if (!linked.affected) {
+                throw new ConflictException(
+                    'This email is already linked to another Google account',
+                );
+            }
 
             return this.tokenService.issue(
-                await this.userRepository.save(existing),
+                await this.userRepository.findOneByOrFail({ id: existing.id }),
             );
         }
 
