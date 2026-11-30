@@ -72,9 +72,16 @@ export class AuthService {
     async login(loginDto: LoginDto) {
         const { email, phone, password } = loginDto;
 
+        if ((email === undefined) === (phone === undefined)) {
+            throw new BadRequestException('Provide either email or phone');
+        }
+
         // Шукаємо користувача за email або телефоном
         const user = await this.userRepository.findOne({
-            where: email ? { email } : { phone: normalizePhone(phone ?? '') },
+            where:
+                email !== undefined
+                    ? { email }
+                    : { phone: normalizePhone(phone as string) },
         });
 
         if (!user) {
