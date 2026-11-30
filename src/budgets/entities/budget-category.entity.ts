@@ -4,6 +4,7 @@ import {
     JoinColumn,
     ManyToOne,
     PrimaryGeneratedColumn,
+    type Relation,
 } from 'typeorm';
 import { Category } from '../../categories/entities/category.entity.js';
 import { Budget } from './budget.entity.js';
@@ -26,7 +27,7 @@ export class BudgetCategory {
         onDelete: 'CASCADE',
     })
     @JoinColumn({ name: 'budget_id' })
-    budget?: Budget;
+    budget?: Relation<Budget>;
 
     @ManyToOne(() => Category, { onDelete: 'CASCADE' })
     @JoinColumn({ name: 'category_id' })

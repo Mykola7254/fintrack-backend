@@ -11,6 +11,7 @@ import { UpdateTransactionDto } from './dto/update-transaction.dto.js';
 import { Transaction } from './entities/transaction.entity.js';
 import { Account } from '../accounts/entities/account.entity.js';
 import { Category } from '../categories/entities/category.entity.js';
+import { NotificationsService } from '../notifications/notifications.service.js';
 
 export interface PaginatedTransactions {
     data: Transaction[];
@@ -28,6 +29,7 @@ export class TransactionsService {
         @InjectRepository(Transaction)
         private readonly transactionsRepository: Repository<Transaction>,
         private readonly dataSource: DataSource,
+        private readonly notificationsService: NotificationsService,
     ) {}
 
     async create(
@@ -67,7 +69,11 @@ export class TransactionsService {
             return saved.id;
         });
 
-        return this.findOne(userId, id);
+        const created = await this.findOne(userId, id);
+
+        await this.notificationsService.onTransactionCreated(created);
+
+        return created;
     }
 
     async findAll(
