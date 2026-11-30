@@ -4,13 +4,13 @@ import {
     IsArray,
     IsDateString,
     IsNotEmpty,
-    IsNumber,
     IsOptional,
     IsPositive,
     IsString,
     MaxLength,
     ValidateNested,
 } from 'class-validator';
+import { IsMoney } from '../../common/is-money.decorator.js';
 import { BudgetCategoryLimitDto } from './create-budget.dto.js';
 
 // Якщо передано categories — список лімітів повністю замінюється
@@ -22,7 +22,7 @@ export class UpdateBudgetDto {
     name?: string;
 
     @IsOptional()
-    @IsNumber({ maxDecimalPlaces: 2 })
+    @IsMoney()
     @IsPositive()
     total_limit?: number;
 

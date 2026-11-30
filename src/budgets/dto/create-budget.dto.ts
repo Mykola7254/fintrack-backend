@@ -5,19 +5,19 @@ import {
     IsDateString,
     IsInt,
     IsNotEmpty,
-    IsNumber,
     IsOptional,
     IsPositive,
     IsString,
     MaxLength,
     ValidateNested,
 } from 'class-validator';
+import { IsMoney } from '../../common/is-money.decorator.js';
 
 export class BudgetCategoryLimitDto {
     @IsInt()
     category_id: number;
 
-    @IsNumber({ maxDecimalPlaces: 2 })
+    @IsMoney()
     @IsPositive()
     limit_amount: number;
 }
@@ -28,7 +28,7 @@ export class CreateBudgetDto {
     @MaxLength(100)
     name: string;
 
-    @IsNumber({ maxDecimalPlaces: 2 })
+    @IsMoney()
     @IsPositive()
     total_limit: number;
 
