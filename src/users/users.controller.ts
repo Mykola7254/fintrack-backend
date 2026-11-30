@@ -25,7 +25,6 @@ export class UsersController {
     }
 
     @Patch('me/password')
-    @HttpCode(204)
     changePassword(
         @CurrentUser() user: AuthUser,
         @Body() changePasswordDto: ChangePasswordDto,

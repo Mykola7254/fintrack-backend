@@ -7,11 +7,7 @@ import { Repository } from 'typeorm';
 
 import { User } from '../users/entities/user.entity.js';
 import { AuthUser } from './current-user.decorator.js';
-
-interface JwtPayload {
-    sub: number;
-    email: string;
-}
+import type { JwtPayload } from './token.service.js';
 
 @Injectable()
 export class JwtStrategy extends PassportStrategy(Strategy) {
@@ -27,14 +23,19 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
         });
     }
 
-    // Перевіряємо, що користувач з токена досі існує
+    // Користувач має існувати, а версія токена — збігатися з поточною
     async validate(payload: JwtPayload): Promise<AuthUser> {
-        const exists = await this.userRepository.exists({
+        const user = await this.userRepository.findOne({
             where: { id: payload.sub },
+            select: { id: true, token_version: true },
         });
 
-        if (!exists) {
+        if (!user) {
             throw new UnauthorizedException('User no longer exists');
+        }
+
+        if ((payload.ver ?? 0) !== user.token_version) {
+            throw new UnauthorizedException('Token has been revoked');
         }
 
         return { id: payload.sub, email: payload.email };

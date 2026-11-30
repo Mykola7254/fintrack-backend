@@ -25,6 +25,10 @@ export class User {
     @Column({ name: 'password_hash', length: 255 })
     password_hash: string;
 
+    // Збільшується при зміні пароля — усі раніше видані JWT стають недійсними
+    @Column({ default: 0 })
+    token_version: number;
+
     @CreateDateColumn({ name: 'created_at' })
     created_at: Date;
 }

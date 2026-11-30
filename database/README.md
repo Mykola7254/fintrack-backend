@@ -9,6 +9,9 @@
 | `003_budgets_with_categories.sql` | `budgets`: `name`, `total_limit`; ліміти категорій → `budget_categories` |
 | `004_goal_contributions.sql` | `financial_goals.icon`, таблиця `goal_contributions` |
 | `005_user_profile.sql` | `users`: `phone`, `default_currency` |
+| `006_notifications.sql` | таблиця `notifications` |
+| `007_user_settings.sql` | таблиця `user_settings` (тема, push, Face ID) |
+| `008_auth_security.sql` | `users.token_version`, таблиця `password_reset_codes` |
 
 ```bash
 mysql -u root -p fintrack_db < database/migrations/001_accounts_details.sql
