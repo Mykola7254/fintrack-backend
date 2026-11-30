@@ -22,6 +22,7 @@ import { MailService } from '../mail/mail.service.js';
 
 const RESET_CODE_TTL_MINUTES = 15;
 const RESET_CODE_MAX_ATTEMPTS = 5;
+const RESET_CODES_PER_HOUR = 5;
 
 @Injectable()
 export class AuthService {
@@ -126,7 +127,17 @@ export class AuthService {
             where: { email: forgotPasswordDto.email },
         });
 
-        if (user) {
+        const recentCodes = user
+            ? await this.resetCodesRepository.count({
+                  where: {
+                      user_id: user.id,
+                      created_at: MoreThan(new Date(Date.now() - 60 * 60 * 1000)),
+                  },
+              })
+            : 0;
+
+        // Не більше RESET_CODES_PER_HOUR кодів на акаунт за годину
+        if (user && recentCodes < RESET_CODES_PER_HOUR) {
             await this.resetCodesRepository.update(
                 { user_id: user.id, used_at: IsNull() },
                 { used_at: new Date() },
@@ -179,7 +190,21 @@ export class AuthService {
             order: { id: 'DESC' },
         });
 
-        if (!resetCode || resetCode.attempts >= RESET_CODE_MAX_ATTEMPTS) {
+        if (!resetCode) {
+            throw invalid;
+        }
+
+        // Спробу резервуємо атомарно, тому паралельні запити не обходять ліміт
+        const claimed = await this.resetCodesRepository
+            .createQueryBuilder()
+            .update(PasswordResetCode)
+            .set({ attempts: () => 'attempts + 1' })
+            .where('id = :id', { id: resetCode.id })
+            .andWhere('attempts < :max', { max: RESET_CODE_MAX_ATTEMPTS })
+            .andWhere('used_at IS NULL')
+            .execute();
+
+        if (!claimed.affected) {
             throw invalid;
         }
 
@@ -189,11 +214,15 @@ export class AuthService {
         );
 
         if (!isCodeValid) {
-            await this.resetCodesRepository.increment(
-                { id: resetCode.id },
-                'attempts',
-                1,
-            );
+            throw invalid;
+        }
+
+        const consumed = await this.resetCodesRepository.update(
+            { id: resetCode.id, used_at: IsNull() },
+            { used_at: new Date() },
+        );
+
+        if (!consumed.affected) {
             throw invalid;
         }
 
@@ -204,33 +233,50 @@ export class AuthService {
         user.token_version += 1;
 
         await this.userRepository.save(user);
-
-        resetCode.used_at = new Date();
-        await this.resetCodesRepository.save(resetCode);
     }
 
     // Вхід через Google: Flutter передає id_token з google_sign_in
     async googleLogin(googleLoginDto: GoogleLoginDto) {
         const profile = await this.googleVerifier.verify(googleLoginDto.id_token);
 
-        let user = await this.userRepository.findOne({
+        const linked = await this.userRepository.findOne({
+            where: { google_sub: profile.sub },
+        });
+
+        if (linked) {
+            return this.tokenService.issue(linked);
+        }
+
+        const existing = await this.userRepository.findOne({
             where: { email: profile.email },
         });
 
-        if (!user) {
-            user = await this.userRepository.save(
-                this.userRepository.create({
-                    full_name: profile.name ?? profile.email.split('@')[0],
-                    email: profile.email,
-                    token_version: 0,
-                    password_hash: await bcrypt.hash(
-                        randomBytes(32).toString('hex'),
-                        10,
-                    ),
-                }),
+        // Email при реєстрації не підтверджується, тому при першій прив'язці Google
+        // скидаємо пароль і всі сесії: акаунт, заздалегідь створений кимось іншим, втрачає доступ
+        if (existing) {
+            existing.google_sub = profile.sub;
+            existing.password_hash = await this.randomPasswordHash();
+            existing.token_version += 1;
+
+            return this.tokenService.issue(
+                await this.userRepository.save(existing),
             );
         }
 
-        return this.tokenService.issue(user);
+        const created = await this.userRepository.save(
+            this.userRepository.create({
+                full_name: profile.name ?? profile.email.split('@')[0],
+                email: profile.email,
+                google_sub: profile.sub,
+                token_version: 0,
+                password_hash: await this.randomPasswordHash(),
+            }),
+        );
+
+        return this.tokenService.issue(created);
+    }
+
+    private randomPasswordHash(): Promise<string> {
+        return bcrypt.hash(randomBytes(32).toString('hex'), 10);
     }
 }

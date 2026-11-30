@@ -2,6 +2,11 @@
 alter table users
     add column token_version int not null default 0;
 
+-- Прив'язка акаунта Google (sub з id_token)
+alter table users
+    add column google_sub varchar(255) default null,
+    add unique key uq_users_google_sub (google_sub);
+
 -- Коди для «Забули пароль?»
 create table password_reset_codes (
     id int auto_increment primary key,

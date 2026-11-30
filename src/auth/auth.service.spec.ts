@@ -25,7 +25,11 @@ describe('AuthService', () => {
     };
     tokenService = { issue: vi.fn(async () => ({ access_token: 'token' })) };
     googleVerifier = {
-      verify: vi.fn(async () => ({ email: 'iryna@gmail.com', name: 'Ірина' })),
+      verify: vi.fn(async () => ({
+        sub: 'google-123',
+        email: 'iryna@gmail.com',
+        name: 'Ірина',
+      })),
     };
 
     const module: TestingModule = await Test.createTestingModule({
@@ -61,15 +65,41 @@ describe('AuthService', () => {
     expect(service).toBeDefined();
   });
 
-  it('logs in an existing user with Google', async () => {
-    const existing = { id: 1, email: 'iryna@gmail.com', token_version: 0 };
-    usersRepository.findOne.mockResolvedValue(existing);
+  it('logs in a user already linked to the Google account', async () => {
+    const linked = { id: 1, email: 'iryna@gmail.com', google_sub: 'google-123' };
+    usersRepository.findOne.mockResolvedValueOnce(linked);
 
-    await expect(service.googleLogin({ id_token: 'x' })).resolves.toEqual({
-      access_token: 'token',
+    await service.googleLogin({ id_token: 'x' });
+
+    expect(usersRepository.findOne).toHaveBeenCalledWith({
+      where: { google_sub: 'google-123' },
     });
     expect(usersRepository.save).not.toHaveBeenCalled();
-    expect(tokenService.issue).toHaveBeenCalledWith(existing);
+    expect(tokenService.issue).toHaveBeenCalledWith(linked);
+  });
+
+  it('links Google to an existing email account and revokes its password and sessions', async () => {
+    const existing = {
+      id: 1,
+      email: 'iryna@gmail.com',
+      google_sub: null,
+      password_hash: 'old-hash',
+      token_version: 3,
+    };
+    usersRepository.findOne
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce(existing);
+
+    await service.googleLogin({ id_token: 'x' });
+
+    expect(usersRepository.save).toHaveBeenCalledWith(
+      expect.objectContaining({
+        id: 1,
+        google_sub: 'google-123',
+        token_version: 4,
+      }),
+    );
+    expect(existing.password_hash).not.toBe('old-hash');
   });
 
   it('creates a new user on first Google sign-in', async () => {
@@ -81,6 +111,7 @@ describe('AuthService', () => {
       expect.objectContaining({
         email: 'iryna@gmail.com',
         full_name: 'Ірина',
+        google_sub: 'google-123',
         token_version: 0,
       }),
     );

@@ -7,6 +7,7 @@ import { ConfigService } from '@nestjs/config';
 import { OAuth2Client } from 'google-auth-library';
 
 export interface GoogleProfile {
+    sub: string;
     email: string;
     name?: string;
 }
@@ -34,11 +35,11 @@ export class GoogleTokenVerifier {
             const ticket = await this.client.verifyIdToken({ idToken, audience });
             const payload = ticket.getPayload();
 
-            if (!payload?.email || !payload.email_verified) {
+            if (!payload?.sub || !payload.email || !payload.email_verified) {
                 throw new Error('Email is not verified');
             }
 
-            return { email: payload.email, name: payload.name };
+            return { sub: payload.sub, email: payload.email, name: payload.name };
         } catch {
             throw new UnauthorizedException('Invalid Google token');
         }
