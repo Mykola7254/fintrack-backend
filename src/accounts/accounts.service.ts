@@ -4,6 +4,7 @@ import { Repository } from 'typeorm';
 import { CreateAccountDto } from './dto/create-account.dto.js';
 import { UpdateAccountDto } from './dto/update-account.dto.js';
 import { Account } from './entities/account.entity.js';
+import { definedOnly } from '../common/object.utils.js';
 
 @Injectable()
 export class AccountsService {
@@ -57,7 +58,7 @@ export class AccountsService {
     ): Promise<Account> {
         const account = await this.findOne(userId, id);
 
-        Object.assign(account, updateAccountDto);
+        Object.assign(account, definedOnly(updateAccountDto));
 
         await this.accountsRepository.save(account);
 

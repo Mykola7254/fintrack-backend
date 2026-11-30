@@ -10,6 +10,7 @@ import { CreateCategoryDto } from './dto/create-category.dto.js';
 import { QueryCategoriesDto } from './dto/query-categories.dto.js';
 import { UpdateCategoryDto } from './dto/update-category.dto.js';
 import { Category, CategoryType } from './entities/category.entity.js';
+import { definedOnly } from '../common/object.utils.js';
 
 export type CategoryResponse = Category & { is_system: boolean };
 
@@ -97,7 +98,7 @@ export class CategoriesService {
             );
         }
 
-        Object.assign(category, updateCategoryDto);
+        Object.assign(category, definedOnly(updateCategoryDto));
 
         const saved = await this.categoriesRepository.save(category);
 
