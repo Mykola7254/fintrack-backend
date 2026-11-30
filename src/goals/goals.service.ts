@@ -2,6 +2,8 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, Repository } from 'typeorm';
 import { Account } from '../accounts/entities/account.entity.js';
+import { toCents } from '../common/date.utils.js';
+import { NotificationsService } from '../notifications/notifications.service.js';
 import { CreateContributionDto } from './dto/create-contribution.dto.js';
 import { CreateGoalDto } from './dto/create-goal.dto.js';
 import { UpdateGoalDto } from './dto/update-goal.dto.js';
@@ -16,6 +18,7 @@ export class GoalsService {
         @InjectRepository(GoalContribution)
         private readonly contributionsRepository: Repository<GoalContribution>,
         private readonly dataSource: DataSource,
+        private readonly notificationsService: NotificationsService,
     ) {}
 
     async create(userId: number, createGoalDto: CreateGoalDto) {
@@ -99,9 +102,10 @@ export class GoalsService {
     ) {
         const amount = createContributionDto.amount.toFixed(2);
 
-        await this.dataSource.transaction(async (manager) => {
+        const goal = await this.dataSource.transaction(async (manager) => {
             const goal = await manager.findOne(Goal, {
                 where: { id: goalId, user_id: userId },
+                lock: { mode: 'pessimistic_write' },
             });
 
             if (!goal) {
@@ -141,7 +145,19 @@ export class GoalsService {
                     comment: createContributionDto.comment ?? null,
                 }),
             );
+
+            return goal;
         });
+
+        const before = toCents(goal.current_amount);
+
+        await this.notificationsService.onGoalProgress(
+            userId,
+            goal.title,
+            before,
+            before + toCents(amount),
+            toCents(goal.target_amount),
+        );
 
         return this.findOne(userId, goalId);
     }

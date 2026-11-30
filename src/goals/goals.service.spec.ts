@@ -1,4 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { NotificationsService } from '../notifications/notifications.service.js';
 import { getRepositoryToken } from '@nestjs/typeorm';
 import { GoalsService } from './goals.service.js';
 import { DataSource } from 'typeorm';
@@ -22,6 +23,10 @@ describe('GoalsService', () => {
         },
         {
           provide: DataSource,
+          useValue: {},
+        },
+        {
+          provide: NotificationsService,
           useValue: {},
         },
       ],
