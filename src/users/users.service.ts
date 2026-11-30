@@ -8,6 +8,7 @@ import {
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import * as bcrypt from 'bcrypt';
+import { TokenService } from '../auth/token.service.js';
 import { ChangePasswordDto } from './dto/change-password.dto.js';
 import { UpdateSettingsDto } from './dto/update-settings.dto.js';
 import { UpdateUserDto } from './dto/update-user.dto.js';
@@ -22,6 +23,7 @@ export class UsersService {
         private readonly usersRepository: Repository<User>,
         @InjectRepository(UserSettings)
         private readonly settingsRepository: Repository<UserSettings>,
+        private readonly tokenService: TokenService,
     ) {}
 
     async findOne(id: number) {
@@ -70,7 +72,7 @@ export class UsersService {
     async changePassword(
         id: number,
         changePasswordDto: ChangePasswordDto,
-    ): Promise<void> {
+    ) {
         const user = await this.findUser(id);
 
         const isPasswordValid = await bcrypt.compare(
@@ -92,8 +94,12 @@ export class UsersService {
             changePasswordDto.new_password,
             10,
         );
+        user.token_version += 1;
 
         await this.usersRepository.save(user);
+
+        // Старі токени вже недійсні — повертаємо новий для поточного пристрою
+        return this.tokenService.issue(user);
     }
 
     // Якщо налаштувань ще немає — повертаємо значення за замовчуванням
