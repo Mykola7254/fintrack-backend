@@ -1,15 +1,15 @@
 import {
     IsDateString,
     IsInt,
-    IsNumber,
     IsOptional,
     IsPositive,
     IsString,
     MaxLength,
 } from 'class-validator';
+import { IsMoney } from '../../common/is-money.decorator.js';
 
 export class CreateContributionDto {
-    @IsNumber({ maxDecimalPlaces: 2 })
+    @IsMoney()
     @IsPositive()
     amount: number;
 

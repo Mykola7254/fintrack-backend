@@ -1,13 +1,13 @@
 import {
     IsIn,
     IsNotEmpty,
-    IsNumber,
     IsOptional,
     IsString,
     Length,
     Matches,
     MaxLength,
 } from 'class-validator';
+import { IsMoney } from '../../common/is-money.decorator.js';
 import { ACCOUNT_TYPES, type AccountType } from '../entities/account.entity.js';
 
 export class CreateAccountDto {
@@ -17,7 +17,7 @@ export class CreateAccountDto {
     name: string;
 
     @IsOptional()
-    @IsNumber({ maxDecimalPlaces: 2 })
+    @IsMoney()
     balance?: number;
 
     @IsOptional()

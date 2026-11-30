@@ -1,13 +1,13 @@
 import {
     IsDateString,
     IsNotEmpty,
-    IsNumber,
     IsOptional,
     IsPositive,
     IsString,
     MaxLength,
     Min,
 } from 'class-validator';
+import { IsMoney } from '../../common/is-money.decorator.js';
 
 export class CreateGoalDto {
     @IsString()
@@ -15,12 +15,12 @@ export class CreateGoalDto {
     @MaxLength(100)
     title: string;
 
-    @IsNumber({ maxDecimalPlaces: 2 })
+    @IsMoney()
     @IsPositive()
     target_amount: number;
 
     @IsOptional()
-    @IsNumber({ maxDecimalPlaces: 2 })
+    @IsMoney()
     @Min(0)
     current_amount?: number;
 

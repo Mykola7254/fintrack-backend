@@ -1,12 +1,12 @@
 import {
     IsDateString,
     IsNotEmpty,
-    IsNumber,
     IsOptional,
     IsPositive,
     IsString,
     MaxLength,
 } from 'class-validator';
+import { IsMoney } from '../../common/is-money.decorator.js';
 
 // Накопичена сума змінюється тільки через поповнення
 export class UpdateGoalDto {
@@ -17,7 +17,7 @@ export class UpdateGoalDto {
     title?: string;
 
     @IsOptional()
-    @IsNumber({ maxDecimalPlaces: 2 })
+    @IsMoney()
     @IsPositive()
     target_amount?: number;
 
