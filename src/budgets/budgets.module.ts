@@ -14,5 +14,6 @@ import { Budget } from './entities/budget.entity.js';
   ],
   controllers: [BudgetsController],
   providers: [BudgetsService],
+  exports: [BudgetsService],
 })
 export class BudgetsModule {}
