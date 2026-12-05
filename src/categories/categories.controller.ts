@@ -14,6 +14,7 @@ import { ApiTags } from '@nestjs/swagger';
 import { CategoriesService } from './categories.service.js';
 import { CreateCategoryDto } from './dto/create-category.dto.js';
 import { QueryCategoriesDto } from './dto/query-categories.dto.js';
+import { SuggestCategoryDto } from './dto/suggest-category.dto.js';
 import { UpdateCategoryDto } from './dto/update-category.dto.js';
 import { type AuthUser, CurrentUser } from '../auth/current-user.decorator.js';
 
@@ -28,6 +29,15 @@ export class CategoriesController {
         @Query() query: QueryCategoriesDto,
     ) {
         return this.categoriesService.findAll(user.id, query);
+    }
+
+    // Підказка категорії за назвою покупки (ML-класифікатор)
+    @Get('suggest')
+    suggest(
+        @CurrentUser() user: AuthUser,
+        @Query() query: SuggestCategoryDto,
+    ) {
+        return this.categoriesService.suggest(user.id, query.title);
     }
 
     @Get(':id')

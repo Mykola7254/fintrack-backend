@@ -11,6 +11,8 @@ import { QueryCategoriesDto } from './dto/query-categories.dto.js';
 import { UpdateCategoryDto } from './dto/update-category.dto.js';
 import { Category, CategoryType } from './entities/category.entity.js';
 import { definedOnly } from '../common/object.utils.js';
+import { matchCategory } from '../ml/category-matcher.js';
+import { MlClientService } from '../ml/ml-client.service.js';
 
 export type CategoryResponse = Category & { is_system: boolean };
 
@@ -19,6 +21,7 @@ export class CategoriesService {
     constructor(
         @InjectRepository(Category)
         private readonly categoriesRepository: Repository<Category>,
+        private readonly mlClient: MlClientService,
     ) {}
 
     async findAll(
@@ -55,6 +58,27 @@ export class CategoriesService {
         }
 
         return this.toResponse(category);
+    }
+
+    async suggest(userId: number, title: string) {
+        const [prediction, categories] = await Promise.all([
+            this.mlClient.predictCategory(title),
+            this.findAll(userId, { type: 'expense' }),
+        ]);
+
+        const category = matchCategory(prediction.category, categories);
+
+        return {
+            category: category
+                ? {
+                      id: category.id,
+                      name: category.name,
+                      icon_name: category.icon_name,
+                      color_code: category.color_code,
+                  }
+                : null,
+            confidence: prediction.confidence,
+        };
     }
 
     async create(

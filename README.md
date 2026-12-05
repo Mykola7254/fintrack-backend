@@ -24,6 +24,8 @@ REST API для мобільного застосунку FinTrack (облік �
 
 API доступне на `http://localhost:3000/api`, документація Swagger — на `http://localhost:3000/api/docs` (поза production).
 
+Для скану чеків, AI-помічника, підказки категорії і прогнозу потрібен ML-сервіс з репозиторію [FinTrack-ML-Part](https://github.com/darYna0000/FinTrack-ML-Part) (FastAPI + Ollama). Без нього ці ендпоінти повертають 503, решта API працює.
+
 Тестовий користувач: `iryna@gmail.com` / `password123` (після оновлення хешу з `database/README.md`).
 
 ## Змінні середовища
@@ -38,6 +40,7 @@ API доступне на `http://localhost:3000/api`, документація 
 | `AUTH_THROTTLE_LIMIT` | ліміт для входу, реєстрації і відновлення пароля |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM` | пошта для кодів відновлення пароля; без `SMTP_HOST` код пишеться в консоль сервера (не в production) |
 | `GOOGLE_CLIENT_IDS` | client id Google (Android, iOS, Web) через кому для входу через Google |
+| `ML_SERVICE_URL` | адреса Python ML-сервісу (скан чеків, помічник, прогноз), за замовчуванням `http://localhost:8000` |
 
 ## Авторизація
 
@@ -95,10 +98,22 @@ Authorization: Bearer <access_token>
 |---|---|---|
 | GET | `/api/analytics` | статистика за `period` (week, month, year), `date`, `type` |
 | GET | `/api/analytics/trend` | доходи і витрати по місяцях (`months`) |
+| GET | `/api/analytics/forecast` | прогноз витрат на наступний місяць і незвично великі покупки (ML) |
 | GET | `/api/notifications` | сповіщення (`group`: budget, goal, transaction) |
 | GET | `/api/notifications/unread-count` | кількість непрочитаних |
 | PATCH | `/api/notifications/:id/read`, `/api/notifications/read-all` | позначити прочитаними |
 | DELETE | `/api/notifications/:id` | видалити сповіщення |
+
+### Чеки і FinAI-помічник (ML-сервіс)
+| Метод | Шлях | Опис |
+|---|---|---|
+| POST | `/api/receipts/scan` | фото чека (`multipart/form-data`, поле `file`) → магазин, позиції, сума, категорія |
+| POST | `/api/receipts` | зберегти чек як витрату з позиціями |
+| GET | `/api/receipts`, `/api/receipts/:id` | збережені чеки |
+| GET | `/api/categories/suggest` | підказка категорії за назвою покупки (`title`) |
+| POST | `/api/assistant/chat` | запитання помічнику, відповідь і запропонована дія |
+| GET / DELETE | `/api/assistant/messages` | історія чату |
+| POST | `/api/assistant/messages/:id/apply` | застосувати дію помічника (розподілити бюджет, списати з категорії, додати витрату) |
 
 Детальні схеми запитів і відповідей — у Swagger.
 

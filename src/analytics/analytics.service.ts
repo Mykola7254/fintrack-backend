@@ -10,11 +10,14 @@ import {
     startOfDay,
     toCents,
 } from '../common/date.utils.js';
+import { MlClientService } from '../ml/ml-client.service.js';
 import { Transaction } from '../transactions/entities/transaction.entity.js';
 import {
     AnalyticsPeriod,
     QueryAnalyticsDto,
 } from './dto/query-analytics.dto.js';
+
+const RECENT_FOR_ANOMALIES = 30;
 
 interface Range {
     start: Date;
@@ -32,6 +35,7 @@ export class AnalyticsService {
     constructor(
         @InjectRepository(Transaction)
         private readonly transactionsRepository: Repository<Transaction>,
+        private readonly mlClient: MlClientService,
     ) {}
 
     async getOverview(userId: number, query: QueryAnalyticsDto) {
@@ -107,6 +111,47 @@ export class AnalyticsService {
             income: fromCents(sums.income),
             expense: fromCents(sums.expense),
         }));
+    }
+
+    // Прогноз витрат на наступний місяць і незвично великі покупки (ML-сервіс)
+    async getForecast(userId: number) {
+        // Останні 6 завершених місяців, поточний неповний не враховуємо
+        const months = (await this.getTrend(userId, 7)).slice(0, -1);
+
+        const recent = await this.transactionsRepository
+            .createQueryBuilder('transaction')
+            .leftJoin('transaction.category', 'category')
+            .addSelect(['category.id', 'category.name', 'category.icon_name'])
+            .where('transaction.user_id = :userId', { userId })
+            .andWhere("transaction.type = 'expense'")
+            .orderBy('transaction.transaction_date', 'DESC')
+            .addOrderBy('transaction.id', 'DESC')
+            .take(RECENT_FOR_ANOMALIES)
+            .getMany();
+
+        const result = await this.mlClient.forecast(
+            months.map((month) => Number(month.expense)),
+            recent.map((transaction) => Number(transaction.amount)),
+        );
+
+        const now = new Date();
+
+        return {
+            next_month: formatMonth(
+                new Date(now.getFullYear(), now.getMonth() + 1, 1),
+            ),
+            next_month_forecast: fromCents(
+                Math.max(toCents(result.next_month_forecast), 0),
+            ),
+            trend: result.trend,
+            monthly_totals: months.map((month) => ({
+                month: month.month,
+                expense: month.expense,
+            })),
+            unusual_transactions: (result.anomaly_indices ?? [])
+                .filter((index) => Number.isInteger(index) && recent[index])
+                .map((index) => recent[index]),
+        };
     }
 
     private periodRange(period: AnalyticsPeriod, anchor: Date): Range {
