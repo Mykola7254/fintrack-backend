@@ -131,6 +131,19 @@ export class NotificationsService {
         }
     }
 
+    async onReceiptSaved(userId: number, merchant: string): Promise<void> {
+        try {
+            await this.create(
+                userId,
+                'receipt_saved',
+                'Чек збережено!',
+                `Чек «${merchant}» збережено, транзакцію успішно додано.`,
+            );
+        } catch (error) {
+            this.logger.error('Failed to create receipt notification', error);
+        }
+    }
+
     private async checkBudgets(transaction: Transaction): Promise<void> {
         const day = formatDate(transaction.transaction_date);
         const amount = toCents(transaction.amount);
