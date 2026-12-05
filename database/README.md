@@ -14,6 +14,8 @@
 | `008_auth_security.sql` | `users.token_version`, `users.google_sub`, таблиця `password_reset_codes` |
 | `009_indexes.sql` | індекси для транзакцій і бюджетів |
 | `010_unique_phone.sql` | телефон без пробілів і унікальний (для входу за телефоном) |
+| `011_receipts.sql` | таблиці `receipts` і `receipt_items`, сповіщення «Чек збережено» |
+| `012_assistant_messages.sql` | історія чату з FinAI-помічником |
 
 ```bash
 mysql -u root -p fintrack_db < database/migrations/001_accounts_details.sql

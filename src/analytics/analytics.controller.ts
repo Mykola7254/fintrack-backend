@@ -18,6 +18,11 @@ export class AnalyticsController {
         return this.analyticsService.getOverview(user.id, query);
     }
 
+    @Get('forecast')
+    getForecast(@CurrentUser() user: AuthUser) {
+        return this.analyticsService.getForecast(user.id);
+    }
+
     @Get('trend')
     getTrend(@CurrentUser() user: AuthUser, @Query() query: QueryTrendDto) {
         return this.analyticsService.getTrend(user.id, query.months);

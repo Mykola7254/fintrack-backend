@@ -1,6 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { getRepositoryToken } from '@nestjs/typeorm';
 import { AnalyticsService } from './analytics.service.js';
+import { MlClientService } from '../ml/ml-client.service.js';
 import { Transaction } from '../transactions/entities/transaction.entity.js';
 
 describe('AnalyticsService', () => {
@@ -12,6 +13,10 @@ describe('AnalyticsService', () => {
         AnalyticsService,
         {
           provide: getRepositoryToken(Transaction),
+          useValue: {},
+        },
+        {
+          provide: MlClientService,
           useValue: {},
         },
       ],
