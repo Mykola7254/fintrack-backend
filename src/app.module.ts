@@ -13,6 +13,7 @@ import { BudgetsModule } from './budgets/budgets.module.js';
 import { GoalsModule } from './goals/goals.module.js';
 import { AnalyticsModule } from './analytics/analytics.module.js';
 import { NotificationsModule } from './notifications/notifications.module.js';
+import { ReceiptsModule } from './receipts/receipts.module.js';
 import { AuthModule } from './auth/auth.module.js';
 import { TransactionsModule } from './transactions/transactions.module.js';
 import { UsersModule } from './users/users.module.js';
@@ -61,6 +62,8 @@ import { UsersModule } from './users/users.module.js';
     AnalyticsModule,
 
     NotificationsModule,
+
+    ReceiptsModule,
   ],
 
   controllers: [AppController],

@@ -10,6 +10,7 @@ export const NOTIFICATION_TYPES = [
     'budget_exceeded',
     'goal_achieved',
     'income',
+    'receipt_saved',
 ] as const;
 
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
@@ -18,7 +19,7 @@ export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
 export const NOTIFICATION_GROUPS = {
     budget: ['budget_warning', 'budget_exceeded'],
     goal: ['goal_achieved'],
-    transaction: ['income'],
+    transaction: ['income', 'receipt_saved'],
 } as const satisfies Record<string, readonly NotificationType[]>;
 
 export type NotificationGroup = keyof typeof NOTIFICATION_GROUPS;
