@@ -2,11 +2,11 @@ import {
     IsDateString,
     IsIn,
     IsInt,
-    IsNumber,
     IsOptional,
     IsPositive,
     IsString,
 } from 'class-validator';
+import { IsMoney } from '../../common/is-money.decorator.js';
 
 export class UpdateTransactionDto {
     @IsOptional()
@@ -18,7 +18,7 @@ export class UpdateTransactionDto {
     category_id?: number;
 
     @IsOptional()
-    @IsNumber({ maxDecimalPlaces: 2 })
+    @IsMoney()
     @IsPositive()
     amount?: number;
 
